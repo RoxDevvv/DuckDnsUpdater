@@ -33,9 +33,10 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0,0,0">
-                    <Border Width="30" Height="30" CornerRadius="15" Background="#FFC93C" VerticalAlignment="Center">
-                        <TextBlock Text="&#x1F986;" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#1C1C1F"/>
-                    </Border>
+                    <Border Width="32" Height="32" CornerRadius="16" Background="#1D1D24"
+                        BorderBrush="#3A3A46" BorderThickness="1" VerticalAlignment="Center" Padding="3">
+                            <Image Source="ducky_icon.png" Stretch="Uniform"/>
+                        </Border>
                     <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="DuckDNS Updater" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextPrimary}"/>
                         <TextBlock x:Name="StatusPill" Text="Idle" FontSize="10.5" FontWeight="SemiBold"

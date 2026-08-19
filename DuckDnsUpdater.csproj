@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <Resource Include="duck.ico" />
+    <Resource Include="ducky_icon.png" />
   </ItemGroup>
 
 </Project>

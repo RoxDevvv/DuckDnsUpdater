@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>duck.ico</ApplicationIcon>
+    <AssemblyName>DuckDnsUpdater</AssemblyName>
+    <RootNamespace>DuckDnsUpdater</RootNamespace>
+    <Version>2.0.0</Version>
+    <Product>DuckDNS Updater</Product>
+    <Description>Keep your DuckDNS dynamic hostname in sync with a beautiful native Windows 11 UI.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="duck.ico" />
+  </ItemGroup>
+
+</Project>

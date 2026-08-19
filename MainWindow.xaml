@@ -219,7 +219,7 @@
                                     </StackPanel>
                                 </StackPanel>
 
-                                <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,18,0,0" Orientation="Horizontal">
+                                <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,18,0,0" Orientation="Horizontal">
                                     <CheckBox x:Name="ChkNotify" Content="Show update notifications" VerticalAlignment="Center" Margin="0,0,26,0"/>
                                     <CheckBox x:Name="ChkTray" Content="Minimize to tray on close" VerticalAlignment="Center" Margin="0,0,26,0"/>
                                     <CheckBox x:Name="ChkStartup" Content="Start with Windows" VerticalAlignment="Center"/>

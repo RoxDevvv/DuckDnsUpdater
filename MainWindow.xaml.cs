@@ -274,6 +274,14 @@ public partial class MainWindow : Window
         _ = RunUpdateCycleAsync();
     }
 
+    private void ChkStartup_Changed(object sender, RoutedEventArgs e)
+    {
+        _settings.StartWithWindows = ChkStartup.IsChecked == true;
+        _settings.Save();
+        _service.SetStartup(_settings.StartWithWindows);
+        Log($"Start with Windows {(ChkStartup.IsChecked == true ? "enabled" : "disabled")}.");
+    }
+
     private async void ForceUpdate_Click(object sender, RoutedEventArgs e)
     {
         BtnForce.IsEnabled = false;

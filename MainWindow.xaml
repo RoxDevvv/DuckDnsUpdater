@@ -222,7 +222,7 @@
                                 <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,18,0,0" Orientation="Horizontal">
                                     <CheckBox x:Name="ChkNotify" Content="Show update notifications" VerticalAlignment="Center" Margin="0,0,26,0"/>
                                     <CheckBox x:Name="ChkTray" Content="Minimize to tray on close" VerticalAlignment="Center" Margin="0,0,26,0"/>
-                                    <CheckBox x:Name="ChkStartup" Content="Start with Windows" VerticalAlignment="Center"/>
+                                    <CheckBox x:Name="ChkStartup" Content="Start with Windows" VerticalAlignment="Center" Checked="ChkStartup_Changed" Unchecked="ChkStartup_Changed"/>
                                 </StackPanel>
 
                                 <TextBlock Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3" x:Name="TxtDomainSuffix"

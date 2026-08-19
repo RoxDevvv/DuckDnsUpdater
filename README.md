@@ -1,6 +1,6 @@
 # DuckDNS Updater
 
-A beautiful, modern **Windows 11** system-tray app that keeps your [DuckDNS](https://www.duckdns.org) dynamic hostname's IP address in sync automatically. Written in **C# / WPF** — no Java, no runtime install needed.
+A beautiful, modern **Windows 11** system-tray app that keeps your [DuckDNS](https://www.duckdns.org) dynamic hostname's IP address in sync automatically. Written in **C# / WPF** — no Java required. Pick the **portable** build below if you don't want to install the .NET runtime.
 
 ![Language](https://img.shields.io/badge/C%23-WPF-9cf) ![Target](https://img.shields.io/badge/.NET-10-blue) ![License](https://img.shields.io/badge/license-GPL--2.0-blue)
 

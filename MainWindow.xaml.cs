@@ -48,7 +48,7 @@ public partial class MainWindow : Window
 
     private void LoadSettingsIntoUi()
     {
-        TxtDomain.Text = _settings.Domain;
+        TxtDomain.Text = string.Join(", ", _settings.Domains);
         TxtToken.Text = _settings.Token;
         TxtTokenHidden.Password = _settings.Token;
         SelectRefresh(_settings.RefreshMinutes);
@@ -56,9 +56,7 @@ public partial class MainWindow : Window
         ChkTray.IsChecked = _settings.MinimizeToTray;
         ChkStartup.IsChecked = _service.IsStartupEnabled() || _settings.StartWithWindows;
         _refreshSeconds = Math.Max(1, _settings.RefreshMinutes) * 60;
-        TxtDomainSuffix.Text = _settings.Domain.Trim().Length > 0
-            ? $"Full address: {_settings.Domain.Trim().TrimEnd('.')}.duckdns.org  (type just the subdomain)"
-            : "Full address: myhostname.duckdns.org  (type just the subdomain)";
+        UpdateDomainSuffixText();
     }
 
     private void SelectRefresh(int minutes)
@@ -123,10 +121,10 @@ public partial class MainWindow : Window
         TxtPublicIp.Text = string.IsNullOrEmpty(_publicIp) ? "Unknown" : _publicIp;
         TxtPublicIpMeta.Text = DateTime.Now.ToString("HH:mm:ss");
 
-        var duckIp = await _service.ResolveDuckDnsIpAsync(_settings.Domain);
-        TxtDuckDnsIp.Text = string.IsNullOrEmpty(duckIp) ? "Unresolved" : duckIp;
-        TxtDuckDnsDomain.Text = _settings.Domain.Trim().TrimEnd('.') + ".duckdns.org";
-        _duckDnsIp = duckIp;
+        var domains = _settings.Domains;
+        var resolved = await Task.WhenAll(domains.Select(d => _service.ResolveDuckDnsIpAsync(d)));
+        var current = domains.Zip(resolved, (d, ip) => (Domain: d, Ip: ip)).ToList();
+        ShowDuckDnsIps(current);
 
         if (string.IsNullOrEmpty(_publicIp))
         {
@@ -136,32 +134,44 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (!string.IsNullOrEmpty(_duckDnsIp) && _duckDnsIp == _publicIp)
+        // Force Update sends every domain; a normal cycle sends only those that are out of date.
+        var toUpdate = current
+            .Where(c => showForceFeedback || c.Ip != _publicIp)
+            .Select(c => c.Domain)
+            .ToList();
+
+        if (toUpdate.Count == 0)
         {
             _lastUpdate = DateTime.Now;
-            SetStatus("Up to date", "good", "DuckDNS already points to your current IP.");
+            SetStatus("Up to date", "good", domains.Count == 1
+                ? "DuckDNS already points to your current IP."
+                : $"All {domains.Count} domains already point to your current IP.");
             TxtLastUpdate.Text = _lastUpdate.ToString("HH:mm:ss");
             Log("No update needed — IP unchanged: " + _publicIp);
             _isUpdating = false;
             return;
         }
 
-        var result = await _service.UpdateAsync(_settings.Domain, _settings.Token, _publicIp);
+        var names = string.Join(", ", toUpdate);
+        var result = await _service.UpdateAsync(toUpdate, _settings.Token, _publicIp);
         switch (result)
         {
             case UpdateResult.Ok:
                 _lastUpdate = DateTime.Now;
                 _lastError = null;
                 TxtLastUpdate.Text = _lastUpdate.ToString("HH:mm:ss");
-                SetStatus("Synced", "good", $"DuckDNS updated to {_publicIp}.");
-                Log($"Updated DuckDNS → {_publicIp}");
+                SetStatus("Synced", "good", $"Updated {names} to {_publicIp}.");
+                Log($"Updated {names} → {_publicIp}");
+                ShowDuckDnsIps(current.Select(c => toUpdate.Contains(c.Domain) ? (c.Domain, _publicIp) : c).ToList());
                 if (_settings.ShowUpdateNotifications)
-                    _tray.ShowBalloon("DuckDNS Updated", $"Your hostname now points to {_publicIp}.");
+                    _tray.ShowBalloon("DuckDNS Updated", $"{names} now point{(toUpdate.Count == 1 ? "s" : "")} to {_publicIp}.");
                 break;
             case UpdateResult.InvalidCredentials:
                 _lastError = DateTime.Now;
-                SetStatus("Credentials invalid", "bad", "Domain or token is wrong. Open Settings and fix it.");
-                Log("! DuckDNS rejected credentials (KO).");
+                SetStatus("Credentials invalid", "bad", toUpdate.Count == 1
+                    ? "Domain or token is wrong. Open Settings and fix it."
+                    : $"DuckDNS refused the update for {names}. Check that every domain belongs to this token.");
+                Log($"! DuckDNS rejected the update for {names} (KO).");
                 if (_settings.ShowUpdateNotifications)
                     _tray.ShowBalloon("DuckDNS Error", "Invalid domain or token!", System.Windows.Forms.ToolTipIcon.Warning);
                 break;
@@ -177,6 +187,37 @@ public partial class MainWindow : Window
         {
             _tray.ShowBalloon("DuckDNS Updater", "Force update finished.");
         }
+    }
+
+    private static string FullName(string domain) => domain + ".duckdns.org";
+
+    /// <summary>Shows the DuckDNS IP card: one IP when all domains agree, plus a line per domain.</summary>
+    private void ShowDuckDnsIps(IReadOnlyList<(string Domain, string Ip)> current)
+    {
+        var distinct = current.Select(c => c.Ip).Distinct().ToList();
+        TxtDuckDnsIp.Text = distinct.Count == 1
+            ? (string.IsNullOrEmpty(distinct[0]) ? "Unresolved" : distinct[0])
+            : "Mixed";
+        _duckDnsIp = distinct.Count == 1 ? distinct[0] : "";
+
+        TxtDuckDnsDomain.Text = current.Count == 1
+            ? FullName(current[0].Domain)
+            : string.Join(Environment.NewLine, current.Select(c =>
+            {
+                var ok = !string.IsNullOrEmpty(c.Ip) && c.Ip == _publicIp;
+                var ip = string.IsNullOrEmpty(c.Ip) ? "unresolved" : c.Ip;
+                return $"{(ok ? "✓" : "✗")}  {FullName(c.Domain)}  →  {ip}";
+            }));
+    }
+
+    private void UpdateDomainSuffixText()
+    {
+        var domains = _settings.Domains;
+        TxtDomainSuffix.Text = domains.Count == 0
+            ? "Full address: myhostname.duckdns.org  (type just the subdomain; separate several with commas)"
+            : (domains.Count == 1 ? "Full address: " : "Full addresses: ")
+              + string.Join(", ", domains.Select(FullName))
+              + "  (separate several with commas)";
     }
 
     private void SetStatus(string text, string kind, string detail)
@@ -247,17 +288,17 @@ public partial class MainWindow : Window
 
     private void Save_Click(object sender, RoutedEventArgs e)
     {
-        var domain = TxtDomain.Text.Trim().TrimEnd('.').ToLowerInvariant();
+        var domains = AppSettings.ParseDomains(TxtDomain.Text);
         var token = TxtToken.Visibility == Visibility.Visible ? TxtToken.Text.Trim() : TxtTokenHidden.Password.Trim();
 
-        if (domain.Length == 0 || token.Length == 0)
+        if (domains.Count == 0 || token.Length == 0)
         {
-            System.Windows.MessageBox.Show(this, "Please enter both your DuckDNS domain and token.", "Missing settings",
+            System.Windows.MessageBox.Show(this, "Please enter at least one DuckDNS domain and your token.", "Missing settings",
                 System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
             return;
         }
 
-        _settings.Domain = domain.Replace(".duckdns.org", "");
+        _settings.Domain = string.Join(", ", domains);
         _settings.Token = token;
         _settings.RefreshMinutes = SelectedRefreshMinutes();
         _settings.ShowUpdateNotifications = ChkNotify.IsChecked == true;
@@ -268,8 +309,9 @@ public partial class MainWindow : Window
 
         _secondsElapsed = 0;
         _refreshSeconds = _settings.RefreshMinutes * 60;
-        TxtDomainSuffix.Text = $"{_settings.Domain}.duckdns.org";
-        Log("Settings saved.");
+        TxtDomain.Text = _settings.Domain;
+        UpdateDomainSuffixText();
+        Log($"Settings saved ({domains.Count} domain{(domains.Count == 1 ? "" : "s")}).");
 
         _ = RunUpdateCycleAsync();
     }
@@ -305,7 +347,7 @@ public partial class MainWindow : Window
 
     public string GetFullDomain()
     {
-        return _settings.IsConfigured ? _settings.Domain.Trim().TrimEnd('.') + ".duckdns.org" : "";
+        return _settings.IsConfigured ? string.Join(", ", _settings.Domains.Select(FullName)) : "";
     }
 
     public void ShowMyIpDialog(string ip)

@@ -7,6 +7,7 @@ A beautiful, modern **Windows 11** system-tray app that keeps your [DuckDNS](htt
 ## Features
 
 - **Dark, modern UI** — rounded corners, status cards, live update countdown, activity log
+- **Several domains at once** — type `vidlab, audiolab` and every one is kept in sync (one token, one request); the DuckDNS card shows a ✓/✗ per domain
 - **Instant refresh on launch**, then updates on your chosen interval (1–60 minutes)
 - **Smart IP detection** — queries 4 public-IP providers, skips pointless updates when your IP hasn't changed
 - **System tray** — right-click menu: Open / Force Update Now / Copy Domain / What's My IP? / Exit
@@ -30,7 +31,7 @@ Two ready-to-run builds are produced by the GitHub Action (see `Releases`):
 ## Usage
 
 1. Run the app (double-click the exe).
-2. Enter your **domain** (just the subdomain, e.g. `myhostname`) and **token** from [duckdns.org](https://www.duckdns.org).
+2. Enter your **domain** (just the subdomain, e.g. `myhostname`; for several, separate them with commas: `myhostname, otherhost`) and **token** from [duckdns.org](https://www.duckdns.org).
 3. Click **Save & Apply** — the app validates your credentials and updates DuckDNS immediately.
 4. That's it. The app keeps your IP in sync in the background. Closing the window minimizes it to the tray.
 

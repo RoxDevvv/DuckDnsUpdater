@@ -84,9 +84,13 @@ public class DuckDnsService
         }
     }
 
-    public async Task<UpdateResult> UpdateAsync(string domain, string token, string ip)
+    /// <summary>
+    /// Updates one or more domains in a single call (DuckDNS accepts a comma-separated list).
+    /// </summary>
+    public async Task<UpdateResult> UpdateAsync(IEnumerable<string> domains, string token, string ip)
     {
-        var url = $"https://www.duckdns.org/update?domains={Uri.EscapeDataString(domain.Trim())}&token={Uri.EscapeDataString(token.Trim())}&ip={Uri.EscapeDataString(ip)}";
+        var list = string.Join(",", domains.Select(d => Uri.EscapeDataString(d.Trim())));
+        var url = $"https://www.duckdns.org/update?domains={list}&token={Uri.EscapeDataString(token.Trim())}&ip={Uri.EscapeDataString(ip)}";
         try
         {
             var body = (await Http.GetStringAsync(url)).Trim();

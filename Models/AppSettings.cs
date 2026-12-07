@@ -6,6 +6,10 @@ namespace DuckDnsUpdater.Models;
 
 public class AppSettings
 {
+    /// <summary>
+    /// One or more DuckDNS subdomains, separated by commas (e.g. "vidlab, audiolab").
+    /// Kept as a single string so settings files from older versions load unchanged.
+    /// </summary>
     public string Domain { get; set; } = "";
     public string Token { get; set; } = "";
     public int RefreshMinutes { get; set; } = 5;
@@ -17,7 +21,24 @@ public class AppSettings
     public string ConfigPath { get; private set; } = "";
 
     [JsonIgnore]
-    public bool IsConfigured => Domain.Trim().Length > 0 && Token.Trim().Length > 0;
+    public IReadOnlyList<string> Domains => ParseDomains(Domain);
+
+    [JsonIgnore]
+    public bool IsConfigured => Domains.Count > 0 && Token.Trim().Length > 0;
+
+    /// <summary>
+    /// Turns "vidlab, audiolab.duckdns.org; other" into ["vidlab", "audiolab", "other"].
+    /// </summary>
+    public static IReadOnlyList<string> ParseDomains(string text)
+    {
+        return text
+            .Split(new[] { ',', ';', ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(d => d.Trim().TrimEnd('.').ToLowerInvariant())
+            .Select(d => d.EndsWith(".duckdns.org") ? d[..^".duckdns.org".Length] : d)
+            .Where(d => d.Length > 0)
+            .Distinct()
+            .ToList();
+    }
 
     public static AppSettings Load()
     {
